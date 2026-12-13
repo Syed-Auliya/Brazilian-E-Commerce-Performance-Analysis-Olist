@@ -1,296 +1,126 @@
-# Olist E-Commerce Business Analytics
-## 📌 Project Overview
+<div align="center">
 
-This project analyzes the Olist Brazilian E-Commerce marketplace to understand business performance across sales, customers, products, geography, order fulfillment, delivery, and customer experience.
+# 🛒 Brazilian E-Commerce Performance Analysis (Olist)
 
-The objective was not simply to build a dashboard, but to follow a practical Data Analyst workflow:
+### From raw marketplace data to business decisions with SQL and Power BI
 
-Understand the business → Validate the data → Analyze with SQL → Identify insights → Build a focused Power BI dashboard → Recommend business actions
+<img width="1290" height="721" alt="Screenshot 2026-12-13 104954" src="https://github.com/user-attachments/assets/7720fe7d-a4d0-4780-8200-ab7a8282482d" />
 
-The analysis focuses on identifying opportunities to improve sales performance, customer retention, category performance, delivery reliability, and customer satisfaction.
+<img width="1291" height="723" alt="Screenshot 2026-12-13 105013" src="https://github.com/user-attachments/assets/7dc41c42-76d4-4d9c-a788-a8120cb394d7" />
 
-## 🎯 Business Objectives
 
-The project addresses five major business areas:
 
-Sales Performance
-Understand sales trends, order volume, AOV, and category performance.
-Customer Analytics
-Analyze customer base, repeat purchasing, retention, and geographic concentration.
-Product & Category Performance
-Identify high-performing categories and compare sales with order-item volume.
-Operational Performance
-Evaluate order status and delivery reliability.
-Customer Experience
-Understand how delivery performance is associated with customer review scores.
-🗂️ Dataset
+[Overview](#-overview) • [Dashboard](#-dashboard) • [Insights](#-key-insights) • [SQL](#-sql-analysis) • [Run It](#-how-to-run)
 
-The project uses the Olist Brazilian E-Commerce Public Dataset, containing approximately 100K orders across multiple relational tables.
-**Dataset:** [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+</div>
 
-Main Tables
-Table	Purpose
-orders	Order lifecycle, timestamps, and status
-customers	Customer and geographic information
-order_items	Products, sellers, prices, and freight
-products	Product attributes and categories
-sellers	Seller information
-order_payments	Payment information
-order_reviews	Customer reviews and ratings
-product_category	Product category translation
-geolocation	Geographic information
+---
 
-🛠️ Tools & Technologies
-PostgreSQL / pgAdmin — SQL analysis and data validation
-SQL — business analysis and metric calculation
-Microsoft Excel — targeted data-quality validation
-Power BI — data modeling, DAX, visualization, and dashboard storytelling
-Tool Strategy
+## 📌 Overview
 
-## Each tool had a specific role:
+Olist is a Brazilian e-commerce marketplace that connects sellers with customers. This project examines **99,441 orders** to answer four questions:
 
-Tool	Purpose
-Excel	Validate
-SQL	Analyze
-Power BI	Communicate
+- 💰 Where do sales come from?
+- 🔁 Do customers come back?
+- 🚚 Where are deliveries running late?
+- ⭐ What do review scores say about the customer experience?
 
-This avoided repeating the same analysis across multiple tools.
-Data Validation
+## 📊 At a Glance
 
-Before performing business analysis, several data-quality checks were performed.
+| 🧾 Orders | 💵 Product Sales | 👥 Unique Customers | 🛍️ Avg. Order Value |
+|:---:|:---:|:---:|:---:|
+| **99,441** | **R$ 13.59M** | **96,096** | **R$ 137.75** |
 
-Examples included:
-Key checks included primary-key uniqueness, duplicates, row counts,
-customer uniqueness, order/item relationships, multiple payment and
-review records, missing order lifecycle dates, product nulls, and status
-consistency.
+| 🔁 Repeat Customers | 🚚 Avg. Delivery | ⏰ Late Deliveries | 🏪 Sellers with Delivered Orders |
+|:---:|:---:|:---:|:---:|
+| **3.12%** | **~12.5 days** | **8.11%** | **2,970** |
 
-Metric                                 Result
+**Filters:** Year · Customer State · Product Category · Payment Type
 
-Orders                                 99,441
-Unique customers                       96,096
-Products                               32,951
-Sellers                                 3,095
-Order-item records                    112,650
-Orders represented in order items      98,666
-Delivered orders                       96,478
+## 💡 Key Insights
 
-## SQL Analysis
+| Area | Finding | Suggested Action |
+|---|---|---|
+| Retention | Only 2,997 customers (3.12%) ordered more than once | Test follow-up offers after the first purchase |
+| Geography | SP, RJ and MG account for about two-thirds of orders | Protect service levels in these states |
+| Categories | The top 5 categories bring about 40% of product sales | Prioritize their stock and marketing |
+| Delivery | AL (23.93%) and MA (19.67%) are far above the 8.11% average | Review carriers and delivery estimates there |
+| Payments | Credit card is about 75% of orders by payment type, boleto about 19% | Keep both checkout options reliable |
+| Reviews | Delivered orders average 4.16, other statuses 2.50 or lower | Follow up on orders that stall |
 
-SQL was used for the main business analysis:
+🏆 **Top category:** Health & Beauty, with R$ 1.26M in product sales.
 
-Sales, orders and AOV
+## 🧭 Workflow
 
-Monthly sales trends
+```mermaid
+flowchart LR
+    A[Olist CSV files] --> B[PostgreSQL tables]
+    B --> C[Data validation]
+    C --> D[Business analysis in SQL]
+    A --> E[Power BI dashboard]
+    D --> F[Insights and actions]
 
-Customer retention and orders per customer
+## 🧮 SQL Analysis
 
-Customer and sales concentration
+The [SQL script](sql/olist_analysis.sql) covers:
 
-Category and product performance
+| Section | What it answers |
+|---|---|
+| Data validation | Row counts, unique keys, multiple payments and reviews |
+| Executive KPIs | Sales, AOV, order status, customers, sellers |
+| Sales and revenue | Monthly trend, categories, states |
+| Customers | Repeat buyers, top customers, concentration |
+| Products and sellers | Items sold, top sellers, average prices |
+| Delivery and reviews | Delivery time, late rate, review scores |
 
-Seller performance and concentration
+**Techniques:** joins, CTEs, subqueries, `FILTER`, `HAVING`, `DATE_TRUNC`, `EXTRACT`
 
-Delivery time and late-delivery analysis
+<details>
+<summary><b>Sample query: late delivery rate by state</b></summary>
 
-Review and customer-experience analysis
+```sql
+SELECT c.customer_state,
+       COUNT(*) AS delivered_orders,
+       ROUND(COUNT(*) FILTER (
+             WHERE o.order_delivered_customer_date > o.order_estimated_delivery_date
+       ) * 100.0 / COUNT(*), 2) AS late_delivery_rate
+FROM customers c
+JOIN orders o USING (customer_id)
+WHERE o.order_status = 'delivered'
+GROUP BY c.customer_state
+HAVING COUNT(*) >= 500
+ORDER BY late_delivery_rate DESC;
+```
+</details>
 
-## Key Business Metrics
+## 📁 Repository Structure
 
-Metric                            Result
-
-Total Orders                  99,441
-Unique Customers              96,096
-Product Sales                ₹13.59M
-Average Order Value          ₹137.75
-Repeat Customers               2,997
-Repeat Customer Rate           3.12%
-Orders per Customer             1.03
-Average Review Score        4.09 / 5
-Late Delivery Rate             8.11%
-Average Delivery Time     12.56 days
-
-Product Sales is the sum of item prices from order_items. It should
-not automatically be interpreted as accounting revenue because freight
-and other financial components are excluded.
-
-## Key Business Insights
-
-1. Customer retention is weak
-Only 2,997 of 96,096 unique customers were repeat customers, giving
-a repeat-customer rate of approximately 3.12%.
-
-Business implication: There is significant opportunity to improve
-customer retention and reactivation.
-
-2. São Paulo is the dominant market 
-São Paulo generated approximately ₹5.2M in product sales and had
-around 40K customers, substantially ahead of other states.
-
-Business implication: São Paulo is the most important market to
-protect while other high-potential states can be evaluated for
-expansion.
-
-3. Health & Beauty is the leading category 
-Health & Beauty generated approximately ₹1.26M in product sales.
-
-Business implication: This category deserves attention for seller
-availability, pricing, repeat purchases and cross-selling opportunities.
-
-4. Volume does not always equal value 
-Some categories generate high order-item volume without proportionally
-high sales.
-
-Business implication: Category performance should be evaluated using
-sales, volume and average selling price together.
-
-5. Delivery reliability is an important issue 
-Approximately 8.11% of delivered orders were late, with average
-delivery time of approximately 12.56 days.
-
-Business implication: Late-delivery patterns should be investigated
-by state, seller, category and logistics process.
-
-6. Late delivery is associated with lower customer satisfaction 
-Average review score was:
-
-Delivery     Average Review
-
-On Time            4.29
-Late               2.57
-
-Business implication: Delivery reliability is strongly associated
-with customer experience. This is an association, not proof of
-causality.
-
-7. Seller concentration is relatively limited 
-
-The top 10 sellers accounted for approximately 13.15% of product
-sales.
-
-Business implication: The marketplace is not highly dependent on a
-very small seller group, although high-performing sellers should still
-be monitored.
-
-Power BI Dashboard
-
-The final dashboard intentionally uses two pages.
-
-## Page 1 --- Executive Overview 
-<img width="1292" height="730" alt="image" src="https://github.com/user-attachments/assets/59783030-3fa9-485f-af70-2334a2c53e1e" />
-
-
-
-
-## Page 2 --- Customer & Sales Analytics
-<img width="1286" height="727" alt="image" src="https://github.com/user-attachments/assets/e3581b1b-8fe8-4ca9-8ea0-16061dabed31" />
-
-
-
-
-## Analytical Workflow
-
-Business Problem
-       ↓
-Data Validation
-       ↓
-Understand Table Grain & Relationships
-       ↓
-SQL Business Questions
-       ↓
-Business Insights
-       ↓
-Power BI Data Model
-       ↓
-Dashboard Storytelling
-       ↓
-Business Recommendations
-
-## Tool responsibilities were intentionally separated:
-
-Excel → targeted validation
-
-SQL → business analysis
-
-Power BI → modeling and storytelling
-
-Data Modeling Considerations
-
-The tables have different grains:
-
-orders → one row per order
-
-order_items → one row per product item within an order
-
-order_payments → potentially multiple records per order
-
-order_reviews → review records associated with orders
-
-customers → customer_unique_id represents the actual customer
-across orders
-
-Therefore, order-level metrics must avoid double counting. For example,
-when analyzing orders from order_items, use distinct order_id rather
-than row count.
-
-## Business Recommendations
-1. Improve Customer Retention
-
-Develop targeted re-engagement strategies for one-time customers and identify categories with stronger repeat-purchase potential.
-
-2. Improve Delivery Reliability
-
-Prioritize states and sellers with high late-delivery rates.
-
-3. Protect Customer Experience
-
-Monitor delivery performance alongside customer review scores because late delivery is associated with substantially lower ratings.
-
-4. Strengthen High-Performing Categories
-
-Investigate leading categories such as Health & Beauty for pricing, seller availability, customer retention, and cross-selling opportunities.
-
-5. Use Geographic Segmentation
-
-Treat major states as distinct markets because customer and sales concentration varies considerably across geography.
-Skills Demonstrated
-
-## Business problem framing
-
-Data quality validation
-
-SQL analysis
-
-Table-grain and relationship understanding
-
-Business KPI development
-
-Customer analytics
-
-E-commerce analytics
-
-Power BI data modeling
-
-DAX measures
-
-Dashboard storytelling
-
-Insight-to-action thinking
-
-Suggested Repository Structure
-
-## Olist-Ecommerce-Business-Analytics/
-├── README.md
+```
+├── images/                 # Dashboard screenshots
 ├── sql/
-│   └── business_analysis.sql
-├── powerbi/
-│   └── Olist_Ecommerce_Business_Analytics.pbix
-└── screenshots/
-    ├── executive-overview.png
-    └── customer-sales-analytics.png
+│   └── olist_analysis.sql  # Schema and analysis queries
+├── dashboard/              # Power BI (.pbix) file
+└── README.md
+```
 
-## Author
+## 🚀 How to Run
 
-Syed Auliya Mohiddin
+1. Download the [Olist dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) from Kaggle.
+2. Run the `CREATE` statements in `sql/olist_analysis.sql` in PostgreSQL.
+3. Import each CSV into its matching table.
+4. Run the analysis queries.
+5. Open the `.pbix` file in `dashboard/` with Power BI Desktop.
 
-Aspiring Data Analyst | SQL | Power BI | Excel | Python
+## 📝 Notes
+
+- Monetary values are in Brazilian reais (BRL). Product sales exclude freight.
+- The first and last months are incomplete, so the trend's final drop is not a real decline.
+
+## 👤 Author
+
+**Syed Auliya Mohiddin**, aspiring Data Analyst
+
+[![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github)](https://github.com/Syed-Auliya)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=flat-square)](https://linkedin.com/in/syed-auliya)
+
+⭐ *If you found this project useful, consider giving it a star.*
