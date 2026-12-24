@@ -51,8 +51,6 @@ Olist is a Brazilian e-commerce marketplace that connects sellers with customers
 🏆 **Top category:** Health & Beauty, with R$ 1.26M in product sales.
 
 ## 🧭 Workflow
-
-```mermaid
 flowchart LR
     A[Olist CSV files] --> B[PostgreSQL tables]
     B --> C[Data validation]
